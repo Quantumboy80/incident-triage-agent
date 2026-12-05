@@ -1,0 +1,83 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      PORT: 3000
+      HOST: 0.0.0.0
+      DATABASE_URL: postgresql://incident:incident_dev_only@postgres:5432/incident_triage
+      REDIS_URL: redis://redis:6379
+      LOG_LEVEL: info
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL_FAST: ${OPENAI_MODEL_FAST:-gpt-4o-mini}
+      OPENAI_MODEL_REASONING: ${OPENAI_MODEL_REASONING:-gpt-4.1}
+      FAST_INPUT_USD_PER_MILLION: ${FAST_INPUT_USD_PER_MILLION:-}
+      FAST_OUTPUT_USD_PER_MILLION: ${FAST_OUTPUT_USD_PER_MILLION:-}
+      REASONING_INPUT_USD_PER_MILLION: ${REASONING_INPUT_USD_PER_MILLION:-}
+      REASONING_OUTPUT_USD_PER_MILLION: ${REASONING_OUTPUT_USD_PER_MILLION:-}
+      TRIAGE_RATE_LIMIT_PER_MINUTE: ${TRIAGE_RATE_LIMIT_PER_MINUTE:-10}
+      READ_RATE_LIMIT_PER_MINUTE: ${READ_RATE_LIMIT_PER_MINUTE:-60}
+      OIDC_ISSUER: ${OIDC_ISSUER:-}
+      OIDC_AUDIENCE: ${OIDC_AUDIENCE:-incident-triage-api}
+      OIDC_JWKS_URI: ${OIDC_JWKS_URI:-}
+      OIDC_ALLOWED_ALGORITHMS: ${OIDC_ALLOWED_ALGORITHMS:-RS256}
+      OIDC_TENANT_CLAIM: ${OIDC_TENANT_CLAIM:-tenant_id}
+      OIDC_SCOPE_CLAIM: ${OIDC_SCOPE_CLAIM:-scope}
+      OIDC_CLOCK_TOLERANCE_SECONDS: ${OIDC_CLOCK_TOLERANCE_SECONDS:-60}
+      OIDC_MAX_TOKEN_AGE_SECONDS: ${OIDC_MAX_TOKEN_AGE_SECONDS:-3600}
+      TRIAGE_SCOPE_RUN: ${TRIAGE_SCOPE_RUN:-triage:run}
+      TRIAGE_SCOPE_READ: ${TRIAGE_SCOPE_READ:-triage:read}
+      TRIAGE_SCOPE_TICKET: ${TRIAGE_SCOPE_TICKET:-triage:ticket}
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+      HTTP_BODY_LIMIT_BYTES: ${HTTP_BODY_LIMIT_BYTES:-65536}
+      AUTH_MODE: ${AUTH_MODE:-}
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    command: ["sh", "-c", "npm run db:migrate && npm run start:api"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 25s
+
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: incident_triage
+      POSTGRES_USER: incident
+      POSTGRES_PASSWORD: incident_dev_only
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U incident -d incident_triage"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  postgres_data:
+  redis_data:
