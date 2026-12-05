@@ -4,7 +4,7 @@ A strict TypeScript / Node.js 22+ incident triage service. It connects a Fastify
 
 <p align="center">
   <a href="https://skillicons.dev">
-    <img src="https://skillicons.dev/icons?i=ts,nodejs,fastify,openai,postgres,redis,docker,git,github&perline=5&theme=dark" />
+   <img src="https://skillicons.dev/icons?i=ts,nodejs,postgres,redis,docker,git,github,vercel&perline=8&theme=dark" />
   </a>
 </p>
 
