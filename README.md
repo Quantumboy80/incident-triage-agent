@@ -2,6 +2,12 @@
 
 A strict TypeScript / Node.js 22+ incident triage service. It connects a Fastify API to a PostgreSQL 16 + pgvector database, Redis rate limiting, a local MCP tool server, and a two-stage Vercel AI SDK workflow. Incident tickets are only drafted as `PENDING_APPROVAL`; proposed remediations are never executed.
 
+<p align="center">
+  <a href="https://skillicons.dev">
+    <img src="https://skillicons.dev/icons?i=ts,nodejs,fastify,openai,postgres,redis,docker,git,github&perline=5&theme=dark" />
+  </a>
+</p>
+
 ## Project layout
 
 ```text
